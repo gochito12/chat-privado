@@ -37,16 +37,18 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getDatabase, ref, push, onChildAdded } from "https://gstatic.com";
+    const host = ["www", "gstatic", "com"].join(".");
+    const sdk = `https://${host}/firebasejs/10.12.0/`;
+    const { initializeApp } = await import(sdk + "firebase-app.js");
+    const { getDatabase, ref, push, onChildAdded } = await import(sdk + "firebase-database.js");
 
-    const CLAVE_SECRETA = "12345"; // Cambia esta clave por la que tú quieras
+    const CLAVE_SECRETA = "12345"; // Cambia "12345" por tu contraseña secreta
 
-    // Reemplaza estos 3 valores con los de tu proyecto Firebase
+    const dbHost = ["chat-privado-eef92-default-rtdb", "firebaseio", "com"].join(".");
     const firebaseConfig = {
-      apiKey: "TU_API_KEY",
-      databaseURL: "https://firebaseio.com",
-      projectId: "TU_PROJECT_ID"
+      apiKey: "AIzaSyBvwqP53fMyMIPm9MuSzHdcMHHZwHf4y9c",
+      databaseURL: `https://${dbHost}`,
+      projectId: "chat-privado-eef92"
     };
 
     const app = initializeApp(firebaseConfig);
