@@ -3,12 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#121212">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Chat Privado">
   <title>Chat Privado</title>
+
+  <link id="favicon" rel="icon" type="image/svg+xml" href="">
+  <link id="apple-icon" rel="apple-touch-icon" href="">
+
   <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; margin: 0; padding: 0; }
     body { background: #121212; color: #fff; height: 100dvh; display: flex; flex-direction: column; }
-    #login { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; gap: 12px; padding: 20px; }
+    #login { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; gap: 14px; padding: 20px; }
+    .logo-box { width: 84px; height: 84px; background: #1f2c34; border-radius: 22px; display: flex; justify-content: center; align-items: center; box-shadow: 0 8px 20px rgba(0,0,0,0.4); margin-bottom: 4px; }
     #chat { display: none; flex-direction: column; height: 100%; }
+    header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #1f2c34; border-bottom: 1px solid #2a3942; }
+    header span { font-weight: bold; font-size: 16px; }
     input, button { padding: 12px; border-radius: 8px; border: none; font-size: 16px; }
     input { background: #222; color: #fff; width: 100%; max-width: 300px; }
     button { background: #00a884; color: #fff; font-weight: bold; cursor: pointer; }
@@ -22,13 +32,28 @@
 <body>
 
   <div id="login">
-    <h2>Acceso Privado</h2>
+    <div class="logo-box">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2C6.48 2 2 5.92 2 10.75C2 13.18 3.14 15.38 5 16.95V21L9.08 18.76C10.01 18.92 10.99 19 12 19C17.52 19 22 15.08 22 10.25C22 5.42 17.52 2 12 2Z" fill="#00a884"/>
+        <rect x="9" y="10" width="6" height="5" rx="1" fill="#121212"/>
+        <path d="M10.5 10V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10" stroke="#121212" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2>Chat Privado</h2>
     <input type="text" id="usuario" placeholder="Tu nombre o alias">
     <input type="password" id="clave" placeholder="Contraseña del grupo">
     <button onclick="entrar()">Entrar</button>
   </div>
 
   <div id="chat">
+    <header>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2C6.48 2 2 5.92 2 10.75C2 13.18 3.14 15.38 5 16.95V21L9.08 18.76C10.01 18.92 10.99 19 12 19C17.52 19 22 15.08 22 10.25C22 5.42 17.52 2 12 2Z" fill="#00a884"/>
+        <rect x="9" y="10" width="6" height="5" rx="1" fill="#1f2c34"/>
+        <path d="M10.5 10V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10" stroke="#1f2c34" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span>Chat Privado</span>
+    </header>
     <div id="mensajes"></div>
     <form id="form" onsubmit="enviar(event)">
       <input type="text" id="texto" placeholder="Escribe un mensaje..." autocomplete="off">
@@ -37,6 +62,37 @@
   </div>
 
   <script type="module">
+    // Genera el ícono de la app automáticamente para la pantalla de inicio del móvil
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#1f2c34";
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 512, 512, 110);
+    ctx.fill();
+    ctx.fillStyle = "#00a884";
+    ctx.beginPath();
+    ctx.arc(256, 236, 140, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(140, 320);
+    ctx.lineTo(120, 410);
+    ctx.lineTo(215, 365);
+    ctx.fill();
+    ctx.fillStyle = "#1f2c34";
+    ctx.fillRect(216, 226, 80, 65);
+    ctx.strokeStyle = "#1f2c34";
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(256, 226, 24, Math.PI, 0);
+    ctx.stroke();
+
+    const iconUrl = canvas.toDataURL("image/png");
+    document.getElementById("favicon").href = iconUrl;
+    document.getElementById("apple-icon").href = iconUrl;
+
+    // Conexión a Firebase
     const host = ["www", "gstatic", "com"].join(".");
     const sdk = `https://${host}/firebasejs/10.12.0/`;
     const { initializeApp } = await import(sdk + "firebase-app.js");
@@ -55,12 +111,33 @@
     const db = getDatabase(app);
     const chatRef = ref(db, "mensajes");
     let miNombre = "";
+    let cargaInicial = true;
+    let audioCtx = null;
+
+    function tocarSonido() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+      } catch (e) {}
+    }
 
     window.entrar = () => {
       const user = document.getElementById("usuario").value.trim();
       const pass = document.getElementById("clave").value;
       if (!user || pass !== CLAVE_SECRETA) return alert("Nombre vacío o clave incorrecta");
       miNombre = user;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       document.getElementById("login").style.display = "none";
       document.getElementById("chat").style.display = "flex";
     };
@@ -86,7 +163,13 @@
       const contenedor = document.getElementById("mensajes");
       contenedor.appendChild(div);
       contenedor.scrollTop = contenedor.scrollHeight;
+
+      if (!cargaInicial && miNombre && data.autor !== miNombre) {
+        tocarSonido();
+      }
     });
+
+    setTimeout(() => { cargaInicial = false; }, 1500);
   </script>
 </body>
 </html>
