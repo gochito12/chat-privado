@@ -18,12 +18,27 @@
     #login { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; gap: 14px; padding: 20px; }
     .logo-img { width: 92px; height: 92px; border-radius: 22px; object-fit: cover; box-shadow: 0 8px 20px rgba(0,0,0,0.45); margin-bottom: 4px; }
     #chat { display: none; flex-direction: column; height: 100%; }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #1c1e26; border-bottom: 1px solid #2b2e3b; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #1c1e26; border-bottom: 1px solid #2b2e3b; }
     .header-left { display: flex; align-items: center; gap: 10px; }
     header img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
     header span { font-weight: bold; font-size: 16px; }
+    .header-btns { display: flex; gap: 8px; }
+    .btn-dial { background: #2b2e3b; padding: 8px 12px; border-radius: 20px; font-size: 14px; }
     .btn-call { background: #00a884; padding: 8px 14px; border-radius: 20px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
     .btn-hangup { background: #e53935; padding: 8px 14px; border-radius: 20px; font-size: 14px; }
+
+    /* Panel del Teclado Numérico */
+    #teclado-box { display: none; flex-direction: column; align-items: center; background: #181a22; padding: 16px; border-bottom: 2px solid #0084ff; gap: 12px; }
+    .dial-display { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 280px; background: #222530; padding: 10px 14px; border-radius: 12px; }
+    #numero-marcado { font-size: 24px; font-weight: bold; letter-spacing: 2px; color: #fff; min-height: 30px; overflow-x: auto; }
+    .btn-del { background: transparent; color: #9aa0b8; font-size: 20px; padding: 4px 8px; }
+    .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 280px; }
+    .key { background: #222530; color: #fff; font-size: 22px; font-weight: bold; padding: 14px 0; border-radius: 50px; text-align: center; user-select: none; }
+    .key:active { background: #0084ff; }
+    .dial-actions { display: flex; gap: 10px; width: 100%; max-width: 280px; }
+    .btn-sim { flex: 1; background: #00a884; padding: 12px; border-radius: 25px; font-size: 14px; }
+    .btn-room { flex: 1; background: linear-gradient(135deg, #0084ff, #a033ff); padding: 12px; border-radius: 25px; font-size: 14px; }
+
     #llamada-box { display: none; flex-direction: column; height: 55%; background: #000; border-bottom: 2px solid #0084ff; }
     #llamada-frame { width: 100%; height: 100%; border: none; }
     input, button { padding: 12px; border-radius: 10px; border: none; font-size: 16px; }
@@ -52,9 +67,38 @@
         <img src="1212.png" alt="MF">
         <span>MF Chat</span>
       </div>
-      <button id="btnCall" class="btn-call" onclick="iniciarLlamada()">📞 Llamar</button>
-      <button id="btnHangup" class="btn-hangup" style="display:none;" onclick="colgarLlamada()">✕ Colgar</button>
+      <div class="header-btns">
+        <button class="btn-dial" onclick="toggleTeclado()">🔢 Teclado</button>
+        <button id="btnCall" class="btn-call" onclick="iniciarLlamada()">📞 Sala</button>
+        <button id="btnHangup" class="btn-hangup" style="display:none;" onclick="colgarLlamada()">✕ Colgar</button>
+      </div>
     </header>
+
+    <!-- Teclado Numérico -->
+    <div id="teclado-box">
+      <div class="dial-display">
+        <span id="numero-marcado"></span>
+        <button class="btn-del" onclick="borrarDigito()">⌫</button>
+      </div>
+      <div class="keypad-grid">
+        <button class="key" onclick="marcar('1')">1</button>
+        <button class="key" onclick="marcar('2')">2</button>
+        <button class="key" onclick="marcar('3')">3</button>
+        <button class="key" onclick="marcar('4')">4</button>
+        <button class="key" onclick="marcar('5')">5</button>
+        <button class="key" onclick="marcar('6')">6</button>
+        <button class="key" onclick="marcar('7')">7</button>
+        <button class="key" onclick="marcar('8')">8</button>
+        <button class="key" onclick="marcar('9')">9</button>
+        <button class="key" onclick="marcar('*')">*</button>
+        <button class="key" onclick="marcar('0')">0</button>
+        <button class="key" onclick="marcar('#')">#</button>
+      </div>
+      <div class="dial-actions">
+        <button class="btn-sim" onclick="llamarTelefono()">📞 Llamar móvil</button>
+        <button class="btn-room" onclick="llamarSalaNumero()">💬 Llamar en app</button>
+      </div>
+    </div>
 
     <div id="llamada-box">
       <iframe id="llamada-frame" allow="camera; microphone; fullscreen; display-capture; autoplay"></iframe>
@@ -74,7 +118,7 @@
     const { getDatabase, ref, push, onChildAdded } = await import(sdk + "firebase-database.js");
 
     const CLAVE_SECRETA = "12345"; // Cambia "12345" por tu contraseña secreta
-    const SALA_LLAMADA = "MFChatPrivadoSala9988"; // Nombre único de tu sala de llamadas
+    const SALA_LLAMADA = "MFChatPrivadoSala9988";
 
     const dbHost = ["chat-privado-eef92-default-rtdb", "firebaseio", "com"].join(".");
     const firebaseConfig = {
@@ -90,23 +134,50 @@
     let cargaInicial = true;
     let audioCtx = null;
 
-    function tocarSonido() {
+    function tocarSonido(freq = 650, dur = 0.08) {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.3);
+        osc.stop(audioCtx.currentTime + dur);
       } catch (e) {}
     }
+
+    window.toggleTeclado = () => {
+      const box = document.getElementById("teclado-box");
+      box.style.display = box.style.display === "flex" ? "none" : "flex";
+    };
+
+    window.marcar = (digito) => {
+      tocarSonido(750, 0.06);
+      const display = document.getElementById("numero-marcado");
+      if (display.textContent.length < 18) display.textContent += digito;
+    };
+
+    window.borrarDigito = () => {
+      const display = document.getElementById("numero-marcado");
+      display.textContent = display.textContent.slice(0, -1);
+    };
+
+    window.llamarTelefono = () => {
+      const num = document.getElementById("numero-marcado").textContent.trim();
+      if (!num) return alert("Marca un número primero");
+      window.location.href = `tel:${num}`;
+    };
+
+    window.llamarSalaNumero = () => {
+      const num = document.getElementById("numero-marcado").textContent.trim();
+      document.getElementById("teclado-box").style.display = "none";
+      iniciarLlamada(num);
+    };
 
     window.entrar = () => {
       const user = document.getElementById("usuario").value.trim();
@@ -118,57 +189,8 @@
       document.getElementById("chat").style.display = "flex";
     };
 
-    window.iniciarLlamada = () => {
+    window.iniciarLlamada = (numeroDestino = "") => {
+      const sala = numeroDestino ? `MFChat_${numeroDestino}` : SALA_LLAMADA;
       const jitsiHost = ["meet", "jit", "si"].join(".");
-      const url = `https://${jitsiHost}/${SALA_LLAMADA}#userInfo.displayName="${encodeURIComponent(miNombre)}"&config.prejoinPageEnabled=false&config.startWithVideoMuted=true`;
+      const url = `https://${jitsiHost}/${sala}#userInfo.displayName="${encodeURIComponent(miNombre)}"&config.prejoinPageEnabled=false&config.startWithVideoMuted=true`;
       document.getElementById("llamada-frame").src = url;
-      document.getElementById("llamada-box").style.display = "flex";
-      document.getElementById("btnCall").style.display = "none";
-      document.getElementById("btnHangup").style.display = "inline-block";
-
-      push(chatRef, {
-        autor: miNombre,
-        texto: "📞 Inicié una llamada de voz/video. ¡Toca 'Llamar' arriba para unirte!",
-        hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      });
-    };
-
-    window.colgarLlamada = () => {
-      document.getElementById("llamada-frame").src = "";
-      document.getElementById("llamada-box").style.display = "none";
-      document.getElementById("btnHangup").style.display = "none";
-      document.getElementById("btnCall").style.display = "flex";
-    };
-
-    window.enviar = (e) => {
-      e.preventDefault();
-      const input = document.getElementById("texto");
-      const texto = input.value.trim();
-      if (!texto) return;
-      push(chatRef, {
-        autor: miNombre,
-        texto: texto,
-        hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      });
-      input.value = "";
-    };
-
-    onChildAdded(chatRef, (snapshot) => {
-      const data = snapshot.val();
-      const div = document.createElement("div");
-      div.className = "msg";
-      div.innerHTML = `<small>${data.autor} • ${data.hora}</small>${data.texto}`;
-      const contenedor = document.getElementById("mensajes");
-      contenedor.appendChild(div);
-      contenedor.scrollTop = contenedor.scrollHeight;
-
-      if (!cargaInicial && miNombre && data.autor !== miNombre) {
-        tocarSonido();
-      }
-    });
-
-    setTimeout(() => { cargaInicial = false; }, 1500);
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-  </script>
-</body>
-</html>
