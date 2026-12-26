@@ -131,6 +131,6 @@
     });
 
     setTimeout(() => { cargaInicial = false; }, 1500);
-  </script>
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");</script>
 </body>
 </html>
