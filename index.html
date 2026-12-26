@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0084ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MF Chat">
+  <title>MF Chat</title>
+
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="1212.png">
   <link rel="apple-touch-icon" href="1212.png">
@@ -16,9 +18,14 @@
     #login { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; gap: 14px; padding: 20px; }
     .logo-img { width: 92px; height: 92px; border-radius: 22px; object-fit: cover; box-shadow: 0 8px 20px rgba(0,0,0,0.45); margin-bottom: 4px; }
     #chat { display: none; flex-direction: column; height: 100%; }
-    header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #1c1e26; border-bottom: 1px solid #2b2e3b; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #1c1e26; border-bottom: 1px solid #2b2e3b; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
     header img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
     header span { font-weight: bold; font-size: 16px; }
+    .btn-call { background: #00a884; padding: 8px 14px; border-radius: 20px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .btn-hangup { background: #e53935; padding: 8px 14px; border-radius: 20px; font-size: 14px; }
+    #llamada-box { display: none; flex-direction: column; height: 55%; background: #000; border-bottom: 2px solid #0084ff; }
+    #llamada-frame { width: 100%; height: 100%; border: none; }
     input, button { padding: 12px; border-radius: 10px; border: none; font-size: 16px; }
     input { background: #222530; color: #fff; width: 100%; max-width: 300px; }
     button { background: linear-gradient(135deg, #0084ff, #a033ff); color: #fff; font-weight: bold; cursor: pointer; }
@@ -32,7 +39,7 @@
 <body>
 
   <div id="login">
-    <img src="./image_3eb209b8.jpg" alt="MF Logo" class="logo-img">
+    <img src="1212.png" alt="MF Logo" class="logo-img">
     <h2>MF Chat</h2>
     <input type="text" id="usuario" placeholder="Tu nombre o alias">
     <input type="password" id="clave" placeholder="Contraseña del grupo">
@@ -41,9 +48,18 @@
 
   <div id="chat">
     <header>
-      <img src="./image_3eb209b8.jpg" alt="MF">
-      <span>MF Chat</span>
+      <div class="header-left">
+        <img src="1212.png" alt="MF">
+        <span>MF Chat</span>
+      </div>
+      <button id="btnCall" class="btn-call" onclick="iniciarLlamada()">📞 Llamar</button>
+      <button id="btnHangup" class="btn-hangup" style="display:none;" onclick="colgarLlamada()">✕ Colgar</button>
     </header>
+
+    <div id="llamada-box">
+      <iframe id="llamada-frame" allow="camera; microphone; fullscreen; display-capture; autoplay"></iframe>
+    </div>
+
     <div id="mensajes"></div>
     <form id="form" onsubmit="enviar(event)">
       <input type="text" id="texto" placeholder="Escribe un mensaje..." autocomplete="off">
@@ -58,6 +74,7 @@
     const { getDatabase, ref, push, onChildAdded } = await import(sdk + "firebase-database.js");
 
     const CLAVE_SECRETA = "12345"; // Cambia "12345" por tu contraseña secreta
+    const SALA_LLAMADA = "MFChatPrivadoSala9988"; // Nombre único de tu sala de llamadas
 
     const dbHost = ["chat-privado-eef92-default-rtdb", "firebaseio", "com"].join(".");
     const firebaseConfig = {
@@ -101,6 +118,28 @@
       document.getElementById("chat").style.display = "flex";
     };
 
+    window.iniciarLlamada = () => {
+      const jitsiHost = ["meet", "jit", "si"].join(".");
+      const url = `https://${jitsiHost}/${SALA_LLAMADA}#userInfo.displayName="${encodeURIComponent(miNombre)}"&config.prejoinPageEnabled=false&config.startWithVideoMuted=true`;
+      document.getElementById("llamada-frame").src = url;
+      document.getElementById("llamada-box").style.display = "flex";
+      document.getElementById("btnCall").style.display = "none";
+      document.getElementById("btnHangup").style.display = "inline-block";
+
+      push(chatRef, {
+        autor: miNombre,
+        texto: "📞 Inicié una llamada de voz/video. ¡Toca 'Llamar' arriba para unirte!",
+        hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+    };
+
+    window.colgarLlamada = () => {
+      document.getElementById("llamada-frame").src = "";
+      document.getElementById("llamada-box").style.display = "none";
+      document.getElementById("btnHangup").style.display = "none";
+      document.getElementById("btnCall").style.display = "flex";
+    };
+
     window.enviar = (e) => {
       e.preventDefault();
       const input = document.getElementById("texto");
@@ -129,6 +168,7 @@
     });
 
     setTimeout(() => { cargaInicial = false; }, 1500);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");</script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  </script>
 </body>
 </html>
