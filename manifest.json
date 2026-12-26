@@ -1,16 +1,17 @@
 {
-  "name": "Chat Privado MF",
+  "name": "MF Chat",
   "short_name": "MF Chat",
-  "start_url": "./index.html",
+  "description": "Chat privado en tiempo real",
+  "start_url": "index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#121212",
   "theme_color": "#0084ff",
   "icons": [
     {
-      "src": "./1212.png"
-      "sizes": "512x512",
+      "src": "1212.png",
+      "sizes": "1024x1024",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
-}
